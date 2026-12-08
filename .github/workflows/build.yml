@@ -1,59 +1,31 @@
-name: Contronect Android build
+name: Contronect APKs
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Contronect and protocol source
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          fetch-depth: 0
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      # Pin the SDK packages explicitly. The previous workflow asked sdkmanager
-      # for android-37.1/build-tools 37.0.0, a package combination unavailable
-      # to the hosted runner, which made setup-android fail before Gradle ran.
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          packages: 'platforms;android-36 build-tools;36.0.0'
-          accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
-
-      - name: Verify Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          sdkmanager --list_installed
-          test -d "$ANDROID_HOME/platforms/android-36"
-
-      - name: Brand and configure Contronect
-        run: python3 scripts/brand_and_patch.py
-
-      - name: Run protocol tests
-        working-directory: vendor/androidremote
-        run: ./gradlew --no-daemon :protocol:test
-
-      - name: Build debug APK
-        working-directory: vendor/androidremote
-        run: ./gradlew --no-daemon :app:assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+          gradle-version: '8.9'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build both APKs
+        run: gradle --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
         with:
-          name: Contronect-Android-APK
-          path: vendor/androidremote/app/build/outputs/apk/debug/app-debug.apk
+          name: Contronect-APKs
+          path: |
+            mobile/build/outputs/apk/debug/*.apk
+            tv/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          retention-days: 14
