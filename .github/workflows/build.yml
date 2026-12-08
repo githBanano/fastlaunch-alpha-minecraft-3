@@ -1,0 +1,33 @@
+name: Contronect Android build
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-37.1" "build-tools;37.0.0"
+      - name: Brand and configure Contronect
+        run: python3 scripts/brand_and_patch.py
+      - name: Run protocol tests
+        working-directory: vendor/androidremote
+        run: ./gradlew :protocol:test
+      - name: Build APK
+        working-directory: vendor/androidremote
+        run: ./gradlew :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Contronect-Android-APK
+          path: vendor/androidremote/app/build/outputs/apk/debug/app-debug.apk

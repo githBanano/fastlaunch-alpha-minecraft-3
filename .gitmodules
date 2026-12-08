@@ -1,0 +1,3 @@
+[submodule "vendor/androidremote"]
+	path = vendor/androidremote
+	url = https://github.com/theharisshah/androidremote.git

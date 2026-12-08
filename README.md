@@ -1,25 +1,15 @@
-# FastLaunch
+# Contronect
 
-Mod Fabric (Minecraft 1.21.1, Java 21) com ajustes leves para abrir o jogo mais rapido.
+Contronect is an Android phone remote for Android TV / Google TV. It uses the local Android TV Remote v2 protocol with TLS pairing, persistent low-latency sessions, mDNS discovery, manual IP fallback, text input, directional/media keys, touchpad navigation, voice input and app deep-link shortcuts supported by the TV.
 
-## O que ele faz hoje
-- Remove o fade-in da tela de titulo (`skipTitleFade`, ligado por padrao).
-- Opcional (`tuneVideoOptions=true`): aplica biome blend baixo e desliga sombras de entidades ao iniciar.
-- Config em `config/fastlaunch.properties` (criada no primeiro start).
+## Connection choices
+On every launch the app asks the user to choose Wi-Fi discovery, manual IP, or Ethernet. Ethernet is the same local IP transport over a supported USB-C Ethernet adapter; the TV and phone must share the LAN. A plain USB cable is not a universal remote-control connection.
 
-## Compilar
-```
-gradle wrapper      # ou copie o wrapper do template oficial do Fabric
-./gradlew build
-```
-O jar sai em `build/libs/fastlaunch-1.0.0.jar`. Precisa de internet e JDK 21.
+## Build
+GitHub Actions builds and tests the Android project. Open Actions → Contronect Android build → latest successful run → Artifacts → Contronect-Android-APK.
 
-## Onde esta o ganho de verdade: argumentos da JVM
-Cole no launcher (argumentos da JVM). Ajuste -Xmx para ~50% da sua RAM:
-```
--Xms2G -Xmx4G -XX:+UseG1GC -XX:MaxGCPauseMillis=50 -XX:+AutoCreateSharedArchive -XX:SharedArchiveFile=minecraft.jsa -Dmax.bg.threads=8
-```
-`AutoCreateSharedArchive` (JDK 19+) cria um cache de classes na primeira abertura e acelera as seguintes.
+## Technical limits
+Android TV Remote v2 does not expose a universal API to enumerate every installed package. Shortcuts/deep links depend on apps installed on the TV. Arbitrary touch injection into third-party games is not part of this protocol and cannot be guaranteed from a phone-only APK. The touchpad controls focus/navigation, not raw touch coordinates inside games.
 
-## Mods que ja resolvem o resto (use junto)
-Sodium (video), Lithium (logica do servidor/mundo), FerriteCore (memoria), ModernFix (inicio e carregamento de mundo mais rapidos), Entity Culling.
+## Source and attribution
+The full Android TV Remote v2 implementation is included as a Git submodule from https://github.com/theharisshah/androidremote. The project README and upstream history contain its detailed protocol notes and notices. This repository contains the Contronect branding/build integration and connection-method chooser.
