@@ -83,3 +83,9 @@ ms=m.read_text().replace('android:name=".MainActivity"','android:name=".MainActi
 m.write_text(ms)
 st=Path("vendor/androidremote/app/src/main/res/values/strings.xml")
 st.write_text('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">Contronect</string>\n</resources>\n')
+
+# Keep the Android compile SDK aligned with the stable SDK package installed by CI.
+g=Path("vendor/androidremote/app/build.gradle.kts")
+gs=g.read_text()
+gs=gs.replace("compileSdk = 37\\n    compileSdkMinor = 1", "compileSdk = 36")
+g.write_text(gs)
