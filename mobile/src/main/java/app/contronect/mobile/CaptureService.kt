@@ -56,7 +56,7 @@ class CaptureService:Service(){
  private fun startServer(){pool.execute{try{server=ServerSocket(0);publish(server!!.localPort);while(active){val s=server!!.accept();pool.execute{serve(s)}}}catch(_:Exception){stopSelf()}}}
  private fun publish(port:Int){
   nsd=getSystemService(NSD_SERVICE) as NsdManager
-  val info=NsdServiceInfo().apply{serviceName="Contronect-${Build.MODEL.take(12)}";serviceType="_http._tcp.";setPort(port)}
+  val info=NsdServiceInfo().apply{serviceName="Contronect-${Build.MODEL.take(12)}";serviceType="_contronect._tcp.";setPort(port)}
   registration=object:NsdManager.RegistrationListener{
    override fun onServiceRegistered(s:NsdServiceInfo){}
    override fun onRegistrationFailed(s:NsdServiceInfo,e:Int){}
