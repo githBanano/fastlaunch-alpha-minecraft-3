@@ -2,40 +2,34 @@ package app.contronect.tv
 import android.app.Activity
 import android.os.Bundle
 import android.content.pm.ActivityInfo
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.view.Gravity
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import android.widget.*
+import java.io.*
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.concurrent.Executors
+
 class MainActivity:Activity(){
- private lateinit var root:LinearLayout
+ private val port=45871
+ private val serviceType="_contronect._tcp."
+ private var server:ServerSocket?=null
+ private var nsd:NsdManager?=null
+ private var registration:NsdManager.RegistrationListener?=null
+ private val pool=Executors.newCachedThreadPool()
  private lateinit var status:TextView
- private lateinit var nsd:NsdManager
- private val found=linkedMapOf<String,NsdServiceInfo>()
- private var web:WebView?=null
- private val type="_contronect._tcp."
- private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
+ private lateinit var image:ImageView
  private fun txt(s:String,z:Float,c:Int,b:Boolean=false)=TextView(this).apply{text=s;textSize=z;setTextColor(c);if(b)typeface=Typeface.DEFAULT_BOLD}
- private val listener=object:NsdManager.DiscoveryListener{
-  override fun onDiscoveryStarted(t:String){}
-  override fun onServiceFound(s:NsdServiceInfo){if(!s.serviceType.equals(type,true)||!s.serviceName.startsWith("Contronect-",true))return;nsd.resolveService(s,object:NsdManager.ResolveListener{
-   override fun onResolveFailed(x:NsdServiceInfo,e:Int){}
-   override fun onServiceResolved(x:NsdServiceInfo){if(!x.serviceName.startsWith("Contronect-",true))return;runOnUiThread{found[x.serviceName]=x;render()}}
-  })}
-  override fun onServiceLost(s:NsdServiceInfo){if(s.serviceName.startsWith("Contronect-",true))runOnUiThread{found.remove(s.serviceName);render()}}
-  override fun onDiscoveryStopped(t:String){}
-  override fun onStartDiscoveryFailed(t:String,e:Int){try{nsd.stopServiceDiscovery(this)}catch(_:Exception){};runOnUiThread{status.text="Falha ao procurar dispositivos na rede."}}
-  override fun onStopDiscoveryFailed(t:String,e:Int){try{nsd.stopServiceDiscovery(this)}catch(_:Exception){}}
- }
- override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);requestedOrientation=ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;nsd=getSystemService(NSD_SERVICE) as NsdManager;home();nsd.discoverServices(type,NsdManager.PROTOCOL_DNS_SD,listener)}
- private fun home(){root=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;setPadding(dp(48),dp(28),dp(48),dp(28));setBackgroundColor(0xff0a0e19.toInt())};root.addView(txt("CONTRONECT",13f,0xff8da8ff.toInt(),true));root.addView(txt("Conecte seu celular.",32f,Color.WHITE,true).apply{gravity=Gravity.CENTER;setPadding(0,dp(8),0,dp(5))});status=txt("Procurando dispositivos Contronect na rede Wi-Fi…",16f,0xffaab5ca.toInt()).apply{gravity=Gravity.CENTER;setPadding(0,dp(5),0,dp(18))};root.addView(status);setContentView(root)}
- private fun render(){status.text=if(found.isEmpty())"Nenhum celular Contronect encontrado. Abra o app no celular e inicie a transmissão." else "CELULARES DISPONÍVEIS";while(root.childCount>3)root.removeViewAt(3)
-  found.values.forEach{s->val row=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(22),dp(15),dp(22),dp(15));background=GradientDrawable().apply{setColor(0xff18243d.toInt());cornerRadius=dp(16).toFloat()};isFocusable=true;isClickable=true;setOnClickListener{connect(s)}};row.addView(txt("▣",25f,0xff9db5ff.toInt(),true));row.addView(txt("  "+s.serviceName.removePrefix("Contronect-"),19f,Color.WHITE,true),LinearLayout.LayoutParams(0,-2,1f));row.addView(txt("CONECTAR  ›",13f,0xff9db5ff.toInt(),true));root.addView(row,LinearLayout.LayoutParams(dp(520),-2).apply{topMargin=dp(8)})}
- }
- private fun connect(s:NsdServiceInfo){val host=s.host?.hostAddress?:return;try{nsd.stopServiceDiscovery(listener)}catch(_:Exception){};web=WebView(this).apply{settings.javaScriptEnabled=false;webViewClient=WebViewClient();loadUrl("http://$host:${s.port}/")};setContentView(web)}
- override fun onDestroy(){try{nsd.stopServiceDiscovery(listener)}catch(_:Exception){};web?.destroy();super.onDestroy()}
+ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);requestedOrientation=ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;home();startReceiver()}
+ private fun home(){val root=LinearLayout(this).apply{orientation=1;gravity=Gravity.CENTER;setPadding(35,20,35,20);setBackgroundColor(0xff0a0e19.toInt())};root.addView(txt("CONTRONECT TV",13f,0xff8da8ff.toInt(),true));root.addView(txt("Pronto para conectar",30f,Color.WHITE,true).apply{setPadding(0,12,0,8)});status=txt("Abra o Contronect no celular e escolha Wi-Fi ou IP.",16f,0xffaab5ca.toInt());root.addView(status);root.addView(txt("IP DA TV: ${localIp()}:$port",15f,0xff9db5ff.toInt(),true).apply{setPadding(0,18,0,0)});setContentView(root)}
+ private fun localIp():String{try{java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces()).forEach{ni->java.util.Collections.list(ni.inetAddresses).forEach{a->if(!a.isLoopbackAddress&&a is java.net.Inet4Address)return a.hostAddress?: "—"}}}catch(_:Exception){};return "Consulte o roteador"}
+ private fun startReceiver(){pool.execute{try{server=ServerSocket(port);advertise();while(!isFinishing){val s=server!!.accept();pool.execute{receive(s)}}}catch(_:Exception){runOnUiThread{status.text="Falha ao iniciar receptor na porta $port"}}}}
+ private fun advertise(){nsd=getSystemService(NSD_SERVICE) as NsdManager;val info=NsdServiceInfo().apply{serviceName="Contronect-TV";serviceType=serviceType;setPort(port)};registration=object:NsdManager.RegistrationListener{override fun onServiceRegistered(s:NsdServiceInfo){};override fun onRegistrationFailed(s:NsdServiceInfo,e:Int){};override fun onServiceUnregistered(s:NsdServiceInfo){};override fun onUnregistrationFailed(s:NsdServiceInfo,e:Int){}};nsd?.registerService(info,NsdManager.PROTOCOL_DNS_SD,registration)}
+ private fun receive(socket:Socket){try{socket.use{s->val input=DataInputStream(BufferedInputStream(s.getInputStream()));runOnUiThread{status.text="Celular conectado — recebendo transmissão"};while(!s.isClosed){val size=try{input.readInt()}catch(_:EOFException){break};if(size<=0||size>8_000_000)break;val bytes=ByteArray(size);input.readFully(bytes);val bmp=BitmapFactory.decodeByteArray(bytes,0,bytes.size)?:continue;runOnUiThread{showFrame(bmp)}}}}catch(_:Exception){runOnUiThread{status.text="Aguardando o celular…"}}}
+ private fun showFrame(bmp:android.graphics.Bitmap){if(image.parent==null){val frame=LinearLayout(this).apply{setBackgroundColor(Color.BLACK);addView(image,LinearLayout.LayoutParams(-1,-1))};setContentView(frame)};image.setImageBitmap(bmp)}
+ override fun onDestroy(){try{registration?.let{nsd?.unregisterService(it)}}catch(_:Exception){};try{server?.close()}catch(_:Exception){};pool.shutdownNow();super.onDestroy()}
 }
