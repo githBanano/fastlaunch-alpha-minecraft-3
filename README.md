@@ -1,22 +1,33 @@
 # Contronect
 
-Contronect está sendo reconstruído como um console de duas telas: o jogo roda no celular, a imagem deve chegar à TV e o celular funciona como controle.
+Console de duas telas: o jogo roda no celular e a tela pode ser exibida na TV, enquanto o telefone serve como dispositivo de controle.
 
-## Aplicativos separados
+## APKs
 
-- **Contronect Mobile** (`:mobile`): biblioteca de aplicativos do telefone, abertura de apps e fluxo de autorização de captura de tela.
-- **Contronect TV** (`:tv`): aplicativo receptor para Android TV/Google TV, em paisagem.
+- `:mobile` — Contronect Mobile: lista apps lançadores, solicita permissão MediaProjection e publica a captura da tela na rede local.
+- `:tv` — Contronect TV: descobre automaticamente serviços Contronect na rede local e abre o fluxo de vídeo em tela cheia.
 
-## Estado atual
+## O que já está implementado nesta versão
 
-Esta é uma base inicial de interface e estrutura Gradle. A biblioteca do telefone enumera os apps lançadores e permite abri-los. O APK da TV abre em paisagem e mostra o estado do receptor.
+- Dois aplicativos Android separados (celular e Android TV).
+- Biblioteca de aplicativos lançáveis no celular.
+- Captura da tela via MediaProjection, com autorização do Android.
+- Servidor HTTP local com stream multipart MJPEG.
+- Anúncio do celular via Android NSD/DNS-SD.
+- Descoberta de celulares e seleção na interface da TV.
+- Receptor em tela cheia.
+- Workflow GitHub Actions para compilar os dois APKs.
 
-**Ainda não implementado:** captura contínua com MediaProjection, codificação de vídeo, transporte de baixa latência, descoberta/pareamento automático, decodificação na TV e controles que enviam toques ao jogo. Portanto, os APKs desta etapa ainda não fazem espelhamento nem funcionam como gamepad. Não os trate como versão final.
+## O que ainda falta
 
-## Compilar
+- Controles virtuais no celular e envio de toques/gestos para jogos (AccessibilityService e compatibilidade por jogo).
+- Tela de sessão e rotação do celular para paisagem sem depender da orientação escolhida pelo jogo.
+- Pareamento com QR code e proteção/autenticação da sessão.
+- Melhorar latência/qualidade: a versão atual usa MJPEG local, não WebRTC; qualidade e fluidez dependem do Wi-Fi e do aparelho.
+- Testes físicos em diferentes celulares e Android TVs.
 
-O GitHub Actions executa `gradle assembleDebug` e publica o artefato `Contronect-APKs`, contendo os APKs de `mobile` e `tv`.
+Não é correto apresentar a versão atual como um console completo enquanto esses itens não estiverem concluídos. A captura pode ser bloqueada por apps protegidos; nesse caso a TV pode mostrar uma tela preta. Ambos os aparelhos precisam estar na mesma rede local.
 
-## Requisitos técnicos
+## Build
 
-A captura exige consentimento explícito do Android por MediaProjection. Para controlar outros apps, pode ser necessária uma AccessibilityService habilitada pelo usuário; nem todo jogo aceita injeção de gestos. Apps que bloqueiam captura podem aparecer pretos. Os dois dispositivos precisam estar na mesma rede local.
+O workflow **Contronect APKs** publica o artefato `Contronect-APKs` quando a compilação termina com sucesso.
